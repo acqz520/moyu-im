@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "BiliDD · B站钉钉皮肤",
+  "version": "0.1.0",
+  "description": "把 B 站伪装成钉钉 IM 界面，只换皮不碰数据。基于 BiliShu / linuxdo-idea-ui（MIT）。",
+  "content_scripts": [
+    {
+      "matches": ["https://www.bilibili.com/*", "https://search.bilibili.com/*"],
+      "js": ["bilishu.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    }
+  ]
+}
