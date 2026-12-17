@@ -23,27 +23,35 @@ html.im-theme .im-detail-body > .im-msg.is-sub {
   margin-left: 52px !important;
 }
 
-/* 悬停条：钉钉只显示图标，不显示数字；数字放进鼠标提示（title）。
- * 「浏览」在钉钉里没有对应操作，隐藏。 */
-html.im-theme .im-msg-tools .im-tool-num {
-  display: none !important;
-}
-html.im-theme .im-msg-tools [data-action="analytics"] {
+/* 悬停条：钉钉风格的图标 + 数字，一眼看到评论、收藏、点赞（B 站还有播放量）。
+ * 数量为 0 时只留图标，不显示「0」。 */
+html.im-theme .im-msg-tool[data-count="0"] .im-tool-num,
+html.im-theme .im-msg-tool[data-count=""] .im-tool-num {
   display: none !important;
 }
 html.im-theme .im-msg-tools {
   gap: 2px !important;
   padding: 3px !important;
+  width: max-content !important;
+  white-space: nowrap !important;
 }
 html.im-theme .im-msg-tool {
-  width: 30px !important;
+  width: auto !important;
+  min-width: 30px !important;
   height: 28px !important;
   justify-content: center !important;
-  padding: 0 !important;
+  gap: 4px !important;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+  color: #646a73 !important;
+}
+html.im-theme .im-msg-tool .im-tool-num {
+  font-variant-numeric: tabular-nums;
 }
 html.im-theme .im-msg-tool svg {
-  width: 17px !important;
-  height: 17px !important;
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
 }
 html.im-theme .im-msg-tool.is-liked,
 html.im-theme .im-msg-tool.is-retweeted {

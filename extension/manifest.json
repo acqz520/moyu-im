@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "BiliDD · B站钉钉皮肤",
-  "version": "0.1.0",
-  "description": "把 B 站伪装成钉钉 IM 界面，只换皮不碰数据。基于 BiliShu / linuxdo-idea-ui（MIT）。",
+  "name": "摸鱼 IM 皮肤",
+  "version": "0.2.0",
+  "description": "把 B 站、小红书伪装成钉钉 / 飞书 / 企业微信聊天界面，只换皮不碰数据。基于 BiliShu 与 linuxdo-idea-ui（MIT）。",
   "content_scripts": [
     {
       "matches": [
@@ -10,13 +10,26 @@
         "https://search.bilibili.com/*"
       ],
       "js": [
-        "bilishu.js"
+        "bilibili/bilishu.js"
+      ],
+      "css": [
+        "bilibili/fixes.css"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.xiaohongshu.com/*"
+      ],
+      "js": [
+        "xhs/shim.js",
+        "xhs/xhs-im.js"
       ],
       "run_at": "document_start",
       "world": "MAIN",
-      "all_frames": false,
       "css": [
-        "fixes.css"
+        "xhs/fixes.css"
       ]
     }
   ]

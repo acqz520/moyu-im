@@ -1,0 +1,101 @@
+/* moyu-im：小红书的补充样式。聊天窗口样式取自 BiliShu（B 站版自带），悬停条和会话按钮与 bilibili/fixes.css 相同。 */
+html.im-theme .im-colleague-view{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;background:#fff;color:#1f2329;min-height:0;color-scheme:light}
+.im-colleague-view>header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eff0f2;padding:14px 24px;min-height:66px;flex:none}
+.im-colleague-view>header>div{display:flex;align-items:center;gap:12px}.im-colleague-view>header strong{font-size:16px;font-weight:500}
+.im-colleague-close{border:0;background:transparent;font-size:28px;color:#767d87;cursor:pointer}
+.im-colleague-history{flex:1;min-height:0;overflow:auto;padding:24px}
+.im-colleague-message{display:flex;gap:12px;align-items:flex-start;margin-bottom:22px}.im-colleague-message>div{max-width:78%;min-width:0}
+.im-colleague-author{font-size:13px;line-height:22px;color:#8f959e;margin-bottom:6px}.im-colleague-author time{margin-left:8px;font-size:12px}
+.im-colleague-bubble{border-radius:3px 12px 12px 12px;background:#eeefee;padding:12px 16px;line-height:1.65;overflow-wrap:anywhere;font-size:15px}
+.im-colleague-message.me{flex-direction:row-reverse}.im-colleague-message.me .im-colleague-author{text-align:right}.im-colleague-message.me .im-colleague-bubble{background:#d6e4ff;border-radius:12px 3px 12px 12px}
+.im-colleague-compose{border:1px solid #dcdfe5;border-radius:12px;margin:0 20px 18px;padding:14px;flex:none}
+.im-colleague-compose textarea{display:block;box-sizing:border-box;width:100%;min-height:72px;max-height:180px;resize:vertical;border:0;outline:0;background:#fff;color:#1f2329;font:14px/1.65 "Microsoft YaHei",sans-serif}
+.im-colleague-compose>div{display:flex;align-items:center;justify-content:space-between}.im-colleague-compose small{font-size:12px;color:#a2a7af}
+.im-colleague-compose button{border:0;border-radius:6px;background:#4e6ef2;color:#fff;padding:7px 19px;cursor:pointer}
+
+/* 悬停条：钉钉风格的图标 + 数字，一眼看到评论、收藏、点赞（B 站还有播放量）。
+ * 数量为 0 时只留图标，不显示「0」。 */
+html.im-theme .im-msg-tool[data-count="0"] .im-tool-num,
+html.im-theme .im-msg-tool[data-count=""] .im-tool-num {
+  display: none !important;
+}
+html.im-theme .im-msg-tools {
+  gap: 2px !important;
+  padding: 3px !important;
+  width: max-content !important;
+  white-space: nowrap !important;
+}
+html.im-theme .im-msg-tool {
+  width: auto !important;
+  min-width: 30px !important;
+  height: 28px !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+  color: #646a73 !important;
+}
+html.im-theme .im-msg-tool .im-tool-num {
+  font-variant-numeric: tabular-nums;
+}
+html.im-theme .im-msg-tool svg {
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+html.im-theme .im-msg-tool.is-liked,
+html.im-theme .im-msg-tool.is-retweeted {
+  color: var(--im-accent, #3370ff) !important;
+}
+
+/* 假会话头部的改名、删除按钮 */
+html.im-theme .im-colleague-view header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+html.im-theme .dd-conv-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+html.im-theme .dd-conv-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #646a73;
+  cursor: pointer;
+  padding: 0;
+}
+html.im-theme .dd-conv-actions > button:hover {
+  background: rgba(31, 35, 41, 0.08);
+}
+html.im-theme .dd-conv-actions > .dd-conv-delete.is-armed {
+  background: #f54a45;
+  color: #fff;
+}
+html.im-theme .im-colleague-view header strong {
+  cursor: text;
+}
+html.im-theme .dd-conv-name-input {
+  font: 600 16px/24px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  border: 1px solid #3370ff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  outline: none;
+  width: 260px;
+  color: #1f2329;
+  background: #fff;
+}
+html.im-dark .dd-conv-actions > button { color: #a6abb3; }
+html.im-dark .dd-conv-name-input { background: #2b2f36; color: #e2e5e9; }
+
+/* 打开假会话时，底部原生评论框会盖在会话输入框上 */
+html.im-theme .im-chat-panel:has(> .im-colleague-view) > .im-composer {
+  display: none !important;
+}

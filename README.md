@@ -1,43 +1,64 @@
-# BiliDD · B站钉钉皮肤（Chrome 插件）
+# 摸鱼 IM 皮肤（moyu-im）
 
-把 B 站首页、分区、视频页和评论区伪装成钉钉 IM 界面。只换皮，不改数据，也不额外请求接口。
+一个 Chrome 插件，把 **B 站** 和 **小红书** 伪装成钉钉 / 飞书 / 企业微信的聊天界面。只换皮，不改数据，也不额外请求接口。默认钉钉皮肤。
 
-基于 [Jack-Cherish/BiliShu](https://github.com/Jack-Cherish/BiliShu)，它又移植自 [czm15053/linuxdo-idea-ui](https://github.com/czm15053/linuxdo-idea-ui)，两者都是 MIT 协议。
+基于两个 MIT 项目：
+- B 站：[Jack-Cherish/BiliShu](https://github.com/Jack-Cherish/BiliShu)
+- 小红书：[czm15053/linuxdo-idea-ui](https://github.com/czm15053/linuxdo-idea-ui) 的 `xhs/xhs-im.user.js`
 
 ## 安装
 
 1. 打开 `chrome://extensions`，打开右上角的「开发者模式」。
-2. 点「加载已解压的扩展程序」，选择本仓库的 `extension/` 目录。
-3. 打开或刷新 https://www.bilibili.com/ 。
+2. 点「加载已解压的扩展程序」，选本仓库的 `extension/` 目录。
+3. 打开或刷新 https://www.bilibili.com/ 、https://www.xiaohongshu.com/ 。
 
-默认用钉钉皮肤。会话列表顶部的 ⇄ 图标可以切到飞书、企业微信，或者回到原版 B 站。
+会话列表顶部的 ⇄ 图标可以切到飞书、企业微信，或者回到原版页面。更新代码后，在 `chrome://extensions` 点插件上的刷新按钮，再刷新页面。
+
+## 两个站都有的功能
+
+**悬停条**：鼠标移到消息上，右上角显示回复、收藏、点赞（B 站还有播放量）的图标和数字；数量为 0 时只显示图标。
+
+**假会话**：左侧的「产品需求评审」等会话可以自己用。
+- 标题栏的 ＋ 新建会话，建好后直接输入群名。
+- 双击会话标题，或点标题右边的铅笔改名。
+- 发出的消息存在浏览器本地，刷新后还在；发过消息的会话排到最前。B 站存在 `bilidd-convs`，小红书存在 `moyu-convs`。
+- 垃圾桶点一次变红，再点一次删除。
+
+飞书皮肤没有标题栏 ＋，在飞书皮肤下暂时不能新建会话。
 
 ## 目录
 
-- `extension/bilishu.js`：上游 BiliShu 脚本（v0.6.1）。改动：`DEFAULT_SKIN_ID` 改成 `"dingtalk"`；假会话数据层（搜 `BiliDD` 注释）；悬停条的图标和提示。同步上游时这几处要重新合进去。
-- `extension/fixes.css`：在上游之上的修补，B 站相关的样式改动都放在这里，以后同步上游只需要替换 `bilishu.js`。
-- `tools/test-convs.cjs`：端到端检查假会话的新建、改名、发消息、刷新保留、删除和悬停条。
-- `tools/shot.cjs`：带插件启动无头 Chromium，对 B 站页面截图并打印页面报错，用来调样式：
+```
+extension/
+  manifest.json
+  bilibili/bilishu.js   BiliShu v0.6.1，直接改过（搜 BiliDD 注释）
+  bilibili/fixes.css    B 站的样式修补
+  xhs/xhs-im.js         由 tools/patch-xhs.py 从 vendor/ 生成，不要手改
+  xhs/fixes.css         小红书的样式修补
+  xhs/shim.js           给油猴脚本补 unsafeWindow
+vendor/xhs-im.user.js   上游小红书脚本原文
+tools/
+  patch-xhs.py          给上游小红书脚本打补丁
+  test-convs.cjs        B 站端到端检查（会话增删改、刷新保留、悬停条）
+  shot.cjs              带插件的无头截图
+```
 
-  ```bash
-  NODE_PATH=$(npm root -g) node tools/shot.cjs https://www.bilibili.com/ shots/home.png dingtalk 8000
-  ```
+### 同步上游
 
-## 已修的问题
+- 小红书：把新的上游脚本放到 `vendor/xhs-im.user.js`，运行 `python3 tools/patch-xhs.py vendor/xhs-im.user.js extension/xhs/xhs-im.js`。上游结构变了会直接报错，不会悄悄打歪。
+- B 站：`bilishu.js` 是直接改的，同步时要把 `BiliDD` 注释标出的几处和悬停条的改动手动合进去。
 
-- 未登录时，B 站右下角的登录弹窗会露出来。
-- 打开模拟会话时，原生评论框盖在会话输入框上，两个 placeholder 叠在一起。
-- 视频详情页的评论贴着面板左边。
+### 测试
 
-## 假会话
+```bash
+NODE_PATH=$(npm root -g) node tools/test-convs.cjs
+```
 
-左侧的「产品需求评审」等会话可以自己用：
+小红书会把无头浏览器判成风险环境，只能在普通浏览器里测：用 `.claude/launch.json` 的 `moyu-im-scripts` 起本地服务，打开小红书后在页面里用 XHR 取 `extension/xhs/*` 注入执行（小红书改写了 `fetch`，用不了）。
 
-- 标题栏的 ＋ 新建会话，建好后直接输入群名。
-- 双击会话标题，或点标题右边的铅笔改名。
-- 发出的消息存在浏览器本地（`localStorage` 的 `bilidd-convs`），刷新后还在；发过消息的会话会排到最前。
-- 垃圾桶点一次变红，再点一次删除。
+## 已修的问题（B 站）
 
-## 悬停条
-
-消息上的悬停按钮改成钉钉的样子：回复、收藏、点赞三个图标，不显示数字，数字放在鼠标提示里。
+- 未登录时右下角的登录弹窗会露出来。
+- 打开会话时，原生评论框盖在会话输入框上。
+- 视频详情页的评论贴着左边。
+- 悬停条按钮宽度固定，数字一长就把图标挤没了。

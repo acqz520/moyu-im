@@ -12,9 +12,12 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
   const page = ctx.pages()[0] || await ctx.newPage();
+  // 未登录时 B 站会定时弹全屏登录框（.bili-mini-mask）挡住点击；只在测试里隐藏，插件本身不动它
+  const hideLoginMask = () => page.addStyleTag({ content: '.bili-mini-mask{display:none!important}' });
   page.on('pageerror', e => { if (!/COLS|^undefined$/.test(e.message)) console.log('[pageerror]', e.message); });
   await page.goto('https://www.bilibili.com/', { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('.im-list-panel .im-conv', { timeout: 20000 });
+  await page.waitForSelector('.im-list-panel .im-conv', { timeout: 45000 });
+  await hideLoginMask();
   await page.waitForTimeout(2500);
   const names = () => page.$$eval('.im-list-panel .im-conv .im-conv-name', els => els.map(e => e.textContent.trim()));
 
@@ -49,7 +52,8 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
 
   // 刷新后保留
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('.im-list-panel .im-conv', { timeout: 20000 });
+  await page.waitForSelector('.im-list-panel .im-conv', { timeout: 45000 });
+  await hideLoginMask();
   await page.waitForTimeout(2500);
   const after = await names();
   ok(after[1] === '灰度值班 · 12 月' && after[2] === '周报讨论', `刷新后顺序和名字保留：${after.slice(1, 4).join(' / ')}`);
@@ -72,15 +76,13 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   // 悬停条
   await page.click('.im-list-panel .im-conv[data-id="explore"]');
   await page.waitForTimeout(1500);
-  const msg = await page.$('.im-chat-panel .im-msg');
+  const msg = page.locator('.im-chat-panel .im-msg').first();
   await msg.hover();
   await page.waitForTimeout(400);
-  const tools = await page.$eval('.im-chat-panel .im-msg .im-msg-tools', el => ({
-    visible: getComputedStyle(el).visibility,
-    titles: [...el.querySelectorAll('.im-msg-tool')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.title || b.dataset.name),
-    nums: [...el.querySelectorAll('.im-tool-num')].filter(n => getComputedStyle(n).display !== 'none').length,
-  }));
-  ok(tools.nums === 0, `悬停条不显示数字（按钮：${tools.titles.join('、')}）`);
+  const tools = await msg.locator('.im-msg-tools').evaluate(el => [...el.querySelectorAll('.im-msg-tool')]
+    .filter(b => getComputedStyle(b).display !== 'none')
+    .map(b => (b.dataset.name || '') + ':' + [...b.querySelectorAll('.im-tool-num')].filter(n => getComputedStyle(n).display !== 'none').map(n => n.textContent).join('')));
+  ok(tools.some(t => /:\d/.test(t)) && !tools.some(t => /:0$/.test(t)), `悬停条直接显示数字、不显示 0（${tools.join('，')}）`);
   const box = await msg.boundingBox();
   await page.screenshot({ path: out('conv-4-hover.png'), clip: { x: box.x, y: Math.max(0, box.y - 10), width: Math.min(700, box.width + 200), height: Math.min(260, box.height + 20) } });
   await ctx.close();
