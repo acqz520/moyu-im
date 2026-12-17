@@ -12,7 +12,17 @@
 2. 点「加载已解压的扩展程序」，选本仓库的 `extension/` 目录。
 3. 打开或刷新 https://www.bilibili.com/ 、https://www.xiaohongshu.com/ 。
 
-会话列表顶部的 ⇄ 图标可以切到飞书、企业微信，或者回到原版页面。更新代码后，在 `chrome://extensions` 点插件上的刷新按钮，再刷新页面。
+会话列表顶部的 ⇄ 图标可以切到飞书、企业微信，或者回到原版页面。
+
+## 开关
+
+点浏览器工具栏上的插件图标（建议先在扩展菜单里把它固定到工具栏），弹出面板里有：
+- **总开关**：一键关掉全部皮肤，图标上会显示「关」。
+- **B 站 / 小红书**：按站点单独开关。
+
+切换后，已打开的对应网站标签页会自动刷新。也可以用快捷键 `Alt+Shift+M` 一键开关，在 `chrome://extensions/shortcuts` 里可以改。
+
+关掉时插件会直接注销对应站点的脚本，页面上一行皮肤代码都不会运行。更新代码后，在 `chrome://extensions` 点插件上的刷新按钮，再刷新页面。
 
 ## 两个站都有的功能
 
@@ -33,6 +43,8 @@
 ```
 extension/
   manifest.json
+  background.js         按开关动态注册各站点脚本、快捷键
+  popup.html / popup.js 开关面板
   bilibili/bilishu.js   BiliShu v0.6.1，直接改过（搜 BiliDD 注释）
   bilibili/fixes.css    B 站的样式修补
   bilibili/stats.js     B 站悬停时补点赞、收藏、评论数
@@ -43,6 +55,7 @@ vendor/xhs-im.user.js   上游小红书脚本原文
 tools/
   patch-xhs.py          给上游小红书脚本打补丁
   test-convs.cjs        B 站端到端检查（会话增删改、刷新保留、悬停条）
+  test-toggle.cjs       开关检查（按站点关、总开关、自动刷新、图标状态）
   shot.cjs              带插件的无头截图
 ```
 
@@ -55,6 +68,7 @@ tools/
 
 ```bash
 NODE_PATH=$(npm root -g) node tools/test-convs.cjs
+NODE_PATH=$(npm root -g) node tools/test-toggle.cjs
 ```
 
 小红书会把无头浏览器判成风险环境，只能在普通浏览器里测：用 `.claude/launch.json` 的 `moyu-im-scripts` 起本地服务，打开小红书后在页面里用 XHR 取 `extension/xhs/*` 注入执行（小红书改写了 `fetch`，用不了）。
@@ -65,3 +79,4 @@ NODE_PATH=$(npm root -g) node tools/test-convs.cjs
 - 打开会话时，原生评论框盖在会话输入框上。
 - 视频详情页的评论贴着左边。
 - 悬停条按钮宽度固定，数字一长就把图标挤没了。
+- 看视频时滚动页面，B 站切到「小窗播放」，视频铺满整个窗口。现在视频始终留在卡片里。

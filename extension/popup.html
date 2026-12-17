@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>摸鱼 IM 皮肤</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1f2329; --muted: #8f959e; --line: #eff0f2; --bg: #fff; --on: #3370ff; --off: #d0d3d6; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e2e5e9; --muted: #8f959e; --line: #2f3238; --bg: #1f2125; --off: #4a4d53; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 260px; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  header { padding: 14px 16px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+  header strong { font-size: 15px; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .sites.is-off .row span { color: var(--muted); }
+  footer { padding: 10px 16px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.6; }
+  kbd { font: 11px/1 ui-monospace, Menlo, monospace; padding: 2px 4px; border: 1px solid var(--line); border-radius: 4px; }
+  /* 开关 */
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; border-radius: 10px; background: var(--off); transition: background .15s; pointer-events: none; }
+  .switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + i { background: var(--on); }
+  .switch input:checked + i::after { transform: translateX(16px); }
+  .switch input:disabled { cursor: not-allowed; }
+  .switch input:disabled + i { opacity: .5; }
+</style>
+</head>
+<body>
+  <header>
+    <strong>摸鱼 IM 皮肤</strong>
+    <label class="switch" title="总开关"><input type="checkbox" id="enabled"><i></i></label>
+  </header>
+  <div class="sites" id="sites"></div>
+  <footer>切换后对应网站的标签页会自动刷新。<br>快捷键 <kbd id="shortcut">Alt+Shift+M</kbd> 一键开关。</footer>
+  <script src="popup.js"></script>
+</body>
+</html>

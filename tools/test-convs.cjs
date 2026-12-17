@@ -11,6 +11,9 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     channel: 'chromium', headless: true, viewport: { width: 1440, height: 900 }, locale: 'zh-CN',
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
+  // 插件改成后台动态注册脚本：等注册完成再开页面，否则首次加载会抢在注册之前
+  const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
+  for (let i = 0; i < 50 && !(await sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length)); i++) await new Promise(r => setTimeout(r, 200));
   const page = ctx.pages()[0] || await ctx.newPage();
   // 未登录时 B 站会定时弹全屏登录框（.bili-mini-mask）挡住点击；只在测试里隐藏，插件本身不动它
   const hideLoginMask = () => page.addStyleTag({ content: '.bili-mini-mask{display:none!important}' });
@@ -88,8 +91,11 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   await page.waitForTimeout(2000);
   ok(await visible(), '鼠标在气泡上时出悬停条');
   const tb = await toolsEl.boundingBox(), bb = await bubble.boundingBox();
-  ok(Math.abs((tb.x + tb.width) - (bb.x + bb.width)) <= 2 && tb.y < bb.y && tb.y + tb.height > bb.y,
-    `悬停条贴在气泡右上角（悬停条右=${Math.round(tb.x + tb.width)} 气泡右=${Math.round(bb.x + bb.width)}，悬停条 ${Math.round(tb.y)}~${Math.round(tb.y + tb.height)} 跨过气泡上沿 ${Math.round(bb.y)}）`);
+  const rightAligned = Math.abs((tb.x + tb.width) - (bb.x + bb.width)) <= 2;
+  const leftAligned = Math.abs(tb.x - bb.x) <= 2;
+  const alignOk = tb.width <= bb.width ? rightAligned : leftAligned; // 气泡比悬停条窄时改为左对齐
+  ok(alignOk && tb.y < bb.y && tb.y + tb.height > bb.y,
+    `悬停条贴在气泡上沿（${tb.width <= bb.width ? '右对齐' : '气泡较窄，左对齐'}；悬停条 ${Math.round(tb.x)}~${Math.round(tb.x + tb.width)}，气泡 ${Math.round(bb.x)}~${Math.round(bb.x + bb.width)}）`);
   await page.mouse.move(tb.x + tb.width / 2, tb.y + 6); // 移到悬停条露在气泡外的部分
   await page.waitForTimeout(300);
   ok(await visible(), '鼠标从气泡移到悬停条上不消失');
