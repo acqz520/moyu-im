@@ -37,6 +37,14 @@ if n < 2:
     sys.exit("补丁失败：没找到点赞图标切换")
 s = s.replace("? ICONS.heartFilled : ICONS.plus", "? ICONS.like : ICONS.like")
 
+# 「10万+」这类计数：上游 countIn 的正则丢了「+」，parseCountValue 又会把「10万+」解析成 10
+rep('match(/(\\d+(?:\\.\\d+)?[KkM万]?)/);', 'match(/(\\d+(?:\\.\\d+)?[KkM万]?\\+?)/);')
+rep('''    const s = String(str).trim();
+    if (!s) return 0;
+    if (s.endsWith("万")) {''', '''    const s = String(str).trim().replace(/\\+$/, "");
+    if (!s) return 0;
+    if (s.endsWith("万")) {''')
+
 # ---- 2. 可编辑的假会话 ----
 CONV_BLOCK = r'''  // ---- moyu-im: 假会话可编辑、刷新后保留（localStorage 的 moyu-convs）----
   const DD_CONV_KEY = "moyu-convs";

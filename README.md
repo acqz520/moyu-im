@@ -1,6 +1,6 @@
 # 摸鱼 IM 皮肤（moyu-im）
 
-一个 Chrome 插件，把 **B 站** 和 **小红书** 伪装成钉钉 / 飞书 / 企业微信的聊天界面。只换皮，不改数据，也不额外请求接口。默认钉钉皮肤。
+一个 Chrome 插件，把 **B 站** 和 **小红书** 伪装成钉钉 / 飞书 / 企业微信的聊天界面。只换皮，不改数据。除了 B 站悬停取数（见下），不额外请求接口。默认钉钉皮肤。
 
 基于两个 MIT 项目：
 - B 站：[Jack-Cherish/BiliShu](https://github.com/Jack-Cherish/BiliShu)
@@ -16,7 +16,9 @@
 
 ## 两个站都有的功能
 
-**悬停条**：鼠标移到消息上，右上角显示回复、收藏、点赞（B 站还有播放量）的图标和数字；数量为 0 时只显示图标。
+**悬停条**：鼠标移到消息上，右上角显示评论、收藏、点赞（B 站还有播放量）的图标和数字；数量为 0 时只显示图标。
+- 小红书的数字来自页面本身。
+- B 站推荐卡片上只有播放量，所以鼠标在一条视频上停 0.25 秒后，`bilibili/stats.js` 会请求一次 B 站的视频信息接口（`x/web-interface/view`）补上点赞、收藏、评论数。同一个视频只请求一次，同时最多 2 个请求；取失败就不显示，下次悬停再试。这是插件唯一会额外发的请求。
 
 **假会话**：左侧的「产品需求评审」等会话可以自己用。
 - 标题栏的 ＋ 新建会话，建好后直接输入群名。
@@ -33,6 +35,7 @@ extension/
   manifest.json
   bilibili/bilishu.js   BiliShu v0.6.1，直接改过（搜 BiliDD 注释）
   bilibili/fixes.css    B 站的样式修补
+  bilibili/stats.js     B 站悬停时补点赞、收藏、评论数
   xhs/xhs-im.js         由 tools/patch-xhs.py 从 vendor/ 生成，不要手改
   xhs/fixes.css         小红书的样式修补
   xhs/shim.js           给油猴脚本补 unsafeWindow

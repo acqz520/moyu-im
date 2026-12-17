@@ -78,11 +78,14 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   await page.waitForTimeout(1500);
   const msg = page.locator('.im-chat-panel .im-msg').first();
   await msg.hover();
-  await page.waitForTimeout(400);
-  const tools = await msg.locator('.im-msg-tools').evaluate(el => [...el.querySelectorAll('.im-msg-tool')]
-    .filter(b => getComputedStyle(b).display !== 'none')
-    .map(b => (b.dataset.name || '') + ':' + [...b.querySelectorAll('.im-tool-num')].filter(n => getComputedStyle(n).display !== 'none').map(n => n.textContent).join('')));
-  ok(tools.some(t => /:\d/.test(t)) && !tools.some(t => /:0$/.test(t)), `悬停条直接显示数字、不显示 0（${tools.join('，')}）`);
+  await page.waitForTimeout(2000);
+  const shown = await msg.locator('.im-msg-tools').evaluate(el => Object.fromEntries([...el.querySelectorAll('.im-msg-tool')]
+    .map(b => [b.dataset.action, [...b.querySelectorAll('.im-tool-num')].filter(n => getComputedStyle(n).display !== 'none').map(n => n.textContent).join('')])));
+  const bv = (await msg.getAttribute('data-href')).match(/BV\w{10}/)[0];
+  const stat = await page.evaluate(async (bv) => (await (await fetch('https://api.bilibili.com/x/web-interface/view?bvid=' + bv, { credentials: 'include' })).json()).data.stat, bv);
+  const f = (n) => n >= 1e4 ? (n / 1e4).toFixed(1).replace(/\.0$/, '') + '万' : String(n);
+  ok(shown.like === f(stat.like) && shown.repost === f(stat.favorite) && shown.thread === f(stat.reply),
+    `悬停取到的数字和官方一致：点赞 ${shown.like}/${f(stat.like)}，收藏 ${shown.repost}/${f(stat.favorite)}，评论 ${shown.thread}/${f(stat.reply)}，播放 ${shown.analytics}`);
   const box = await msg.boundingBox();
   await page.screenshot({ path: out('conv-4-hover.png'), clip: { x: box.x, y: Math.max(0, box.y - 10), width: Math.min(700, box.width + 200), height: Math.min(260, box.height + 20) } });
   await ctx.close();

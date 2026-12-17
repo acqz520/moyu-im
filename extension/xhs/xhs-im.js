@@ -6837,7 +6837,7 @@ html.im-theme .im-me-btn { cursor: pointer; }
   }
   function countIn(label) {
     if (!label) return "";
-    const m = String(label).replace(/,/g, "").match(/(\d+(?:\.\d+)?[KkM万]?)/);
+    const m = String(label).replace(/,/g, "").match(/(\d+(?:\.\d+)?[KkM万]?\+?)/);
     return m ? m[1] : "";
   }
   function flagTrue(v) {
@@ -8596,7 +8596,7 @@ ${pin.text || "无"}
   }
   function parseCountValue(str) {
     if (!str) return 0;
-    const s = String(str).trim();
+    const s = String(str).trim().replace(/\+$/, "");
     if (!s) return 0;
     if (s.endsWith("万")) {
       const v = parseFloat(s.slice(0, -1));
