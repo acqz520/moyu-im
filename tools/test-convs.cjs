@@ -1,0 +1,87 @@
+// 端到端检查假会话的新建、改名、发消息、刷新保留、删除，以及悬停条样式。
+// 用法: NODE_PATH=$(npm root -g) node tools/test-convs.cjs
+const { chromium } = require('playwright');
+const fs = require('fs'), os = require('os'), path = require('path');
+const ext = path.resolve(__dirname, '../extension');
+const out = (n) => path.resolve(__dirname, '../shots', n);
+const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) process.exitCode = 1; };
+
+(async () => {
+  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(os.tmpdir() + '/bilidd-'), {
+    channel: 'chromium', headless: true, viewport: { width: 1440, height: 900 }, locale: 'zh-CN',
+    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+  });
+  const page = ctx.pages()[0] || await ctx.newPage();
+  page.on('pageerror', e => { if (!/COLS|^undefined$/.test(e.message)) console.log('[pageerror]', e.message); });
+  await page.goto('https://www.bilibili.com/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.im-list-panel .im-conv', { timeout: 20000 });
+  await page.waitForTimeout(2500);
+  const names = () => page.$$eval('.im-list-panel .im-conv .im-conv-name', els => els.map(e => e.textContent.trim()));
+
+  // 新建会话并改名
+  await page.click('.im-titlebar [data-act="create"]');
+  await page.waitForSelector('.dd-conv-name-input');
+  await page.fill('.dd-conv-name-input', '周报讨论');
+  await page.press('.dd-conv-name-input', 'Enter');
+  await page.waitForTimeout(300);
+  ok((await page.textContent('.im-colleague-view header strong')).trim() === '周报讨论', '新建后改名生效');
+  ok((await names())[1] === '周报讨论', '新会话排在推荐流下面第一个');
+
+  // 发消息
+  await page.fill('.im-colleague-compose textarea', '本周进度：接口联调完成');
+  await page.press('.im-colleague-compose textarea', 'Enter');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: out('conv-1-new.png') });
+
+  // 老会话发一条，应该被顶到前面
+  await page.click('.im-list-panel .im-conv[data-id="fake:5"]');
+  await page.waitForSelector('.im-colleague-view[data-id="fake:5"]');
+  await page.fill('.im-colleague-compose textarea', '收到');
+  await page.press('.im-colleague-compose textarea', 'Enter');
+  await page.waitForTimeout(400);
+  ok((await names())[1] === '灰度发布值班', '发消息后会话被顶到最前');
+
+  // 双击改老会话的名字
+  await page.dblclick('.im-colleague-view header strong');
+  await page.fill('.dd-conv-name-input', '灰度值班 · 12 月');
+  await page.press('.dd-conv-name-input', 'Enter');
+  await page.waitForTimeout(300);
+
+  // 刷新后保留
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.im-list-panel .im-conv', { timeout: 20000 });
+  await page.waitForTimeout(2500);
+  const after = await names();
+  ok(after[1] === '灰度值班 · 12 月' && after[2] === '周报讨论', `刷新后顺序和名字保留：${after.slice(1, 4).join(' / ')}`);
+  const preview = await page.textContent('.im-list-panel .im-conv[data-id^="fake:u"] .im-conv-info');
+  ok(preview.includes('我：本周进度'), '列表预览显示最后一条消息');
+  await page.click('.im-list-panel .im-conv[data-id^="fake:u"]');
+  await page.waitForSelector('.im-colleague-view');
+  ok((await page.textContent('.im-colleague-history')).includes('接口联调完成'), '刷新后历史消息还在');
+  ok(!(await page.textContent('.im-colleague-compose')).includes('仅本地模拟会话'), '去掉了「仅本地模拟会话」');
+  await page.screenshot({ path: out('conv-2-reload.png') });
+
+  // 删除：点一次变红，再点一次删
+  await page.click('.dd-conv-delete');
+  await page.screenshot({ path: out('conv-3-armed.png'), clip: { x: 1100, y: 40, width: 340, height: 70 } });
+  ok(await page.$('.im-colleague-view'), '第一次点删除不会立即删');
+  await page.click('.dd-conv-delete');
+  await page.waitForTimeout(400);
+  ok(!(await names()).includes('周报讨论') && !(await page.$('.im-colleague-view')), '第二次点删除后会话消失');
+
+  // 悬停条
+  await page.click('.im-list-panel .im-conv[data-id="explore"]');
+  await page.waitForTimeout(1500);
+  const msg = await page.$('.im-chat-panel .im-msg');
+  await msg.hover();
+  await page.waitForTimeout(400);
+  const tools = await page.$eval('.im-chat-panel .im-msg .im-msg-tools', el => ({
+    visible: getComputedStyle(el).visibility,
+    titles: [...el.querySelectorAll('.im-msg-tool')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.title || b.dataset.name),
+    nums: [...el.querySelectorAll('.im-tool-num')].filter(n => getComputedStyle(n).display !== 'none').length,
+  }));
+  ok(tools.nums === 0, `悬停条不显示数字（按钮：${tools.titles.join('、')}）`);
+  const box = await msg.boundingBox();
+  await page.screenshot({ path: out('conv-4-hover.png'), clip: { x: box.x, y: Math.max(0, box.y - 10), width: Math.min(700, box.width + 200), height: Math.min(260, box.height + 20) } });
+  await ctx.close();
+})();

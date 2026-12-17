@@ -1617,6 +1617,60 @@ SOFTWARE.
     }
   }
   let active$1 = null;
+  // ---- BiliDD: 假会话可编辑、刷新后保留（存在 localStorage 的 bilidd-convs）----
+  const DD_CONV_KEY = "bilidd-convs";
+  const DD_EDIT_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 8.5l2 2" stroke="currentColor" stroke-width="1.6"/></svg>`;
+  let ddConvs = null;
+  function ddNow() {
+    return (/* @__PURE__ */ new Date()).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  }
+  function ddAll() {
+    if (ddConvs) return ddConvs;
+    try {
+      const v = JSON.parse(localStorage.getItem(DD_CONV_KEY) || "null");
+      if (Array.isArray(v)) return ddConvs = v;
+    } catch {
+    }
+    const unread = [3, 0, 5, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+    return ddConvs = COLLEAGUES.map((c, i) => ({ id: c.id, name: c.name, author: c.author, text: c.text, time: c.time, unread: unread[i] || 0, msgs: [] }));
+  }
+  function ddSave() {
+    try {
+      localStorage.setItem(DD_CONV_KEY, JSON.stringify(ddAll()));
+    } catch {
+    }
+    changed();
+  }
+  function ddGet(id) {
+    return ddAll().find((c) => c.id === id);
+  }
+  function ddLast(c) {
+    return c.msgs[c.msgs.length - 1];
+  }
+  function ddPreview(c) {
+    const last = ddLast(c);
+    if (last) return `我：${last.text.replace(/\s+/g, " ")}`;
+    return c.text ? `${c.author}：${c.text}` : "";
+  }
+  function ddTime(c) {
+    var _a;
+    return ((_a = ddLast(c)) == null ? void 0 : _a.time) || c.time || "";
+  }
+  function ddToFront(c) {
+    const all = ddAll(), i = all.indexOf(c);
+    if (i > 0) {
+      all.splice(i, 1);
+      all.unshift(c);
+    }
+  }
+  function ddCreate() {
+    const c = { id: "fake:u" + Date.now().toString(36), name: "新建群聊", author: "", text: "", time: ddNow(), unread: 0, msgs: [] };
+    ddAll().unshift(c);
+    ddSave();
+    openColleagueChat(c.id);
+    if (active$1 == null ? void 0 : active$1.rename) active$1.rename();
+  }
+  // ---- BiliDD end ----
   const messages = /* @__PURE__ */ new Map();
   function changed() {
     document.dispatchEvent(new Event("bilishu-colleague-change"));
@@ -1644,7 +1698,7 @@ SOFTWARE.
     return `<div class="im-colleague-message${self ? " me" : ""}">${personAvatarHtml("im-msg-avatar", name, "", name, true)}<div><div class="im-colleague-author">${escapeHtml(name)} <time>${escapeHtml(time)}</time></div><div class="im-colleague-bubble">${escapeHtml(text2).replace(/\n/g, "<br>")}</div></div></div>`;
   }
   function openColleagueChat(id) {
-    const data = COLLEAGUES.find((c) => c.id === id), panel = document.querySelector(".im-chat-panel");
+    const data = ddGet(id), panel = document.querySelector(".im-chat-panel");
     if (!data || !panel) return;
     if ((active$1 == null ? void 0 : active$1.id) === id) return;
     closeColleagueChat();
@@ -1653,7 +1707,7 @@ SOFTWARE.
     pane.className = "im-colleague-view";
     pane.dataset.id = id;
     pane.setAttribute("aria-label", data.name);
-    pane.innerHTML = `<header><div>${personAvatarHtml("im-msg-avatar", data.author, "", id, true)}<strong>${escapeHtml(displayTitle(id, data.name))}</strong></div><button class="im-colleague-close" aria-label="返回视频会话">×</button></header><div class="im-colleague-history"></div><form class="im-colleague-compose"><textarea aria-label="本地会话输入" placeholder="发送给 ${escapeHtml(data.name)}"></textarea><div><small>仅本地模拟会话</small><button type="submit">发送</button></div></form>`;
+    pane.innerHTML = `<header><div>${personAvatarHtml("im-msg-avatar", data.author || data.name, "", id, true)}<strong title="双击改名">${escapeHtml(displayTitle(id, data.name))}</strong></div><div class="dd-conv-actions"><button type="button" class="dd-conv-rename" title="修改群名">${DD_EDIT_ICON}</button><button type="button" class="dd-conv-delete" title="删除会话">${ICONS.trash}</button><button class="im-colleague-close" aria-label="返回视频会话">×</button></div></header><div class="im-colleague-history"></div><form class="im-colleague-compose"><textarea aria-label="会话输入" placeholder="发送给 ${escapeHtml(data.name)}"></textarea><div><small>Enter 发送，Shift + Enter 换行</small><button type="submit">发送</button></div></form>`;
     const inert = [...panel.children].map((el) => [el, el.inert]);
     inert.forEach(([el]) => {
       el.inert = true;
@@ -1662,9 +1716,67 @@ SOFTWARE.
     active$1 = { id, pane, inert };
     function render() {
       const body = pane.querySelector(".im-colleague-history");
-      body.innerHTML = row(data.author, data.text, data.time) + (messages.get(id) || []).map((m) => row("我", m.text, m.time, true)).join("");
+      body.innerHTML = (data.text ? row(data.author, data.text, data.time) : "") + data.msgs.map((m) => row("我", m.text, m.time, true)).join("");
       body.scrollTop = body.scrollHeight;
     }
+    function startRename() {
+      const strong = pane.querySelector("header strong");
+      if (!strong || pane.querySelector(".dd-conv-name-input")) return;
+      const input = document.createElement("input");
+      input.className = "dd-conv-name-input";
+      input.value = data.name;
+      input.maxLength = 40;
+      strong.replaceWith(input);
+      input.focus();
+      input.select();
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        const v = input.value.trim();
+        if (save && v) {
+          data.name = v;
+          pane.setAttribute("aria-label", v);
+          pane.querySelector("textarea").placeholder = `发送给 ${v}`;
+          ddSave();
+        }
+        strong.textContent = displayTitle(id, data.name);
+        input.replaceWith(strong);
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.isComposing) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(false);
+        }
+      });
+      input.addEventListener("blur", () => finish(true));
+    }
+    pane.querySelector("header strong").addEventListener("dblclick", startRename);
+    pane.querySelector(".dd-conv-rename").onclick = startRename;
+    active$1.rename = startRename;
+    let delTimer = 0;
+    pane.querySelector(".dd-conv-delete").onclick = (e) => {
+      const btn = e.currentTarget;
+      if (!btn.classList.contains("is-armed")) {
+        btn.classList.add("is-armed");
+        btn.title = "再点一次删除";
+        delTimer = setTimeout(() => {
+          btn.classList.remove("is-armed");
+          btn.title = "删除会话";
+        }, 3e3);
+        return;
+      }
+      clearTimeout(delTimer);
+      const all = ddAll(), i = all.indexOf(data);
+      if (i >= 0) all.splice(i, 1);
+      closeColleagueChat();
+      ddSave();
+    };
     pane.querySelector(".im-colleague-close").onclick = closeColleagueChat;
     pane.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -1676,11 +1788,12 @@ SOFTWARE.
       e.preventDefault();
       const box = pane.querySelector("textarea"), text2 = box.value.trim();
       if (!text2) return;
-      const list = messages.get(id) || [];
-      list.push({ text: text2.slice(0, 5e3), time: (/* @__PURE__ */ new Date()).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }) });
-      messages.set(id, list.slice(-100));
+      data.msgs.push({ text: text2.slice(0, 5e3), time: ddNow() });
+      data.msgs = data.msgs.slice(-100);
+      ddToFront(data);
       box.value = "";
       render();
+      ddSave();
     };
     pane.querySelector("textarea").addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -9153,6 +9266,10 @@ html.im-theme .im-comment-thread-more:disabled {opacity:.55;cursor:wait;}
       }
       const act = e.target.closest("[data-act]");
       if (!act || !bar.contains(act)) return;
+      if (act.dataset.act === "create") {
+        ddCreate();
+        return;
+      }
       toast(act.dataset.act === "create" ? "装饰按钮 · 创建" : "装饰按钮 · 投屏");
     });
   }
@@ -9178,7 +9295,7 @@ html.im-theme .im-comment-thread-more:disabled {opacity:.55;cursor:wait;}
     <div class="title-actions">
       <button type="button" class="t-btn im-dark-toggle" title="深色模式">${isDarkEffective() ? ICONS.sun : ICONS.moon}</button>
       <button type="button" class="t-btn" data-act="cast" title="投屏"><span class="dot"></span>${ICONS.monitor}</button>
-      <button type="button" class="t-btn" data-act="create" title="创建">${ICONS.plus}</button>
+      <button type="button" class="t-btn" data-act="create" title="新建会话">${ICONS.plus}</button>
     </div>`;
     if (bar.dataset.sig === html) return bar;
     bar.dataset.sig = html;
@@ -9819,9 +9936,9 @@ html.im-theme .im-comment-thread-more:disabled {opacity:.55;cursor:wait;}
         ${t.nativeContent ? `<button type="button" class="im-msg-tool" data-action="native-open">打开剧集</button>` : `
         ${transBtnHtml}
         ${t.isComment ? `<button type="button" class="im-msg-tool" data-action="native-reply" data-name="回复" title="回复这条评论">${ICONS.send}</button>` : ""}
-        <button type="button" class="im-msg-tool" data-action="thread" data-name="评论" data-count="${escapeHtml(t.replyCount || "")}">${ICONS.msg}${t.replyCount ? `<span class="im-tool-num">${escapeHtml(t.replyCount)}</span>` : ""}</button>
-        <button type="button" class="im-msg-tool${t.retweeted ? " is-retweeted" : ""}" data-action="repost" data-name="收藏" data-count="${escapeHtml(t.rtCount || "")}">${ICONS.repost}${t.rtCount ? `<span class="im-tool-num">${escapeHtml(t.rtCount)}</span>` : ""}</button>
-        <button type="button" class="im-msg-tool${t.liked ? " is-liked" : ""}" data-action="like" data-name="点赞" data-count="${escapeHtml(t.likeCount || "")}">${t.liked ? ICONS.heartFilled : ICONS.plus}${t.likeCount ? `<span class="im-tool-num">${escapeHtml(t.likeCount)}</span>` : ""}</button>
+        <button type="button" class="im-msg-tool" data-action="thread" data-name="评论" data-count="${escapeHtml(t.replyCount || "")}" title="评论${t.replyCount ? " " + escapeHtml(t.replyCount) : ""}">${ICONS.reply}${t.replyCount ? `<span class="im-tool-num">${escapeHtml(t.replyCount)}</span>` : ""}</button>
+        <button type="button" class="im-msg-tool${t.retweeted ? " is-retweeted" : ""}" data-action="repost" data-name="收藏" data-count="${escapeHtml(t.rtCount || "")}" title="收藏${t.rtCount ? " " + escapeHtml(t.rtCount) : ""}">${ICONS.collect}${t.rtCount ? `<span class="im-tool-num">${escapeHtml(t.rtCount)}</span>` : ""}</button>
+        <button type="button" class="im-msg-tool${t.liked ? " is-liked" : ""}" data-action="like" data-name="点赞" data-count="${escapeHtml(t.likeCount || "")}" title="点赞${t.likeCount ? " " + escapeHtml(t.likeCount) : ""}">${ICONS.like}${t.likeCount ? `<span class="im-tool-num">${escapeHtml(t.likeCount)}</span>` : ""}</button>
         ${t.viewCount ? `<button type="button" class="im-msg-tool" data-action="analytics" data-name="浏览" data-count="${escapeHtml(t.viewCount)}">${ICONS.chart}<span class="im-tool-num">${escapeHtml(t.viewCount)}</span></button>` : ""}
 `}
       </div>
@@ -10217,7 +10334,7 @@ html.im-theme .im-comment-thread-more:disabled {opacity:.55;cursor:wait;}
       const isLiked = !!t.liked;
       if (likeBtn.classList.contains("is-liked") !== isLiked) {
         likeBtn.classList.toggle("is-liked", isLiked);
-        likeBtn.innerHTML = (isLiked ? ICONS.heartFilled : ICONS.plus) + (t.likeCount ? `<span class="im-tool-num">${escapeHtml(t.likeCount)}</span>` : "");
+        likeBtn.innerHTML = ICONS.like + (t.likeCount ? `<span class="im-tool-num">${escapeHtml(t.likeCount)}</span>` : "");
       }
       if (t.likeCount && likeBtn.dataset.count !== t.likeCount) {
         likeBtn.dataset.count = t.likeCount;
@@ -11080,20 +11197,17 @@ html.im-theme .im-comment-thread-more:disabled {opacity:.55;cursor:wait;}
   const FAKE_TIMES = ["09:32", "昨天", "昨天", "周一", "上周", "09:12", "08:45", "周日", "周六", "周五", "周四", "周三", "周二", "10:03", "周一", "上周五"];
   function fakeRows(active2) {
     const out = [];
-    for (let i = 0; i < FAKE_TEMPLATES.length; i++) {
-      const [nm, prev] = FAKE_TEMPLATES[i];
-      const unread = FAKE_UNREAD[i];
-      if (filterUnread && !unread) continue;
-      const id = "fake:" + i;
+    for (const c of ddAll()) {
+      if (filterUnread && !c.unread) continue;
       out.push(convRow({
-        id,
+        id: c.id,
         href: "#",
-        name: isMaskTitle() ? disguiseTitle("fake:" + i) : nm,
-        preview: prev,
-        time: FAKE_TIMES[i],
-        unread,
+        name: isMaskTitle() ? disguiseTitle(c.id) : c.name,
+        preview: ddPreview(c),
+        time: ddTime(c),
+        unread: c.unread,
         avatar: "",
-        active: id === active2
+        active: c.id === active2
       }));
     }
     return out;
@@ -11198,10 +11312,10 @@ html.im-theme .im-comment-thread-more:disabled {opacity:.55;cursor:wait;}
     e.preventDefault();
     const id = conv.dataset.id;
     if (id.startsWith("fake:")) {
-      const idx = Number(id.slice(5));
-      if (Number.isFinite(idx) && FAKE_UNREAD[idx] > 0) {
-        FAKE_UNREAD[idx] = 0;
-        ensureListPanel();
+      const conv2 = ddGet(id);
+      if (conv2 && conv2.unread > 0) {
+        conv2.unread = 0;
+        ddSave();
       }
       openColleagueChat(id);
       ensureListPanel();

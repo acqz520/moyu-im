@@ -22,3 +22,77 @@ html.im-theme .im-detail-body > .im-detail-loadmore {
 html.im-theme .im-detail-body > .im-msg.is-sub {
   margin-left: 52px !important;
 }
+
+/* 悬停条：钉钉只显示图标，不显示数字；数字放进鼠标提示（title）。
+ * 「浏览」在钉钉里没有对应操作，隐藏。 */
+html.im-theme .im-msg-tools .im-tool-num {
+  display: none !important;
+}
+html.im-theme .im-msg-tools [data-action="analytics"] {
+  display: none !important;
+}
+html.im-theme .im-msg-tools {
+  gap: 2px !important;
+  padding: 3px !important;
+}
+html.im-theme .im-msg-tool {
+  width: 30px !important;
+  height: 28px !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+html.im-theme .im-msg-tool svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+html.im-theme .im-msg-tool.is-liked,
+html.im-theme .im-msg-tool.is-retweeted {
+  color: var(--im-accent, #3370ff) !important;
+}
+
+/* 假会话头部的改名、删除按钮 */
+html.im-theme .im-colleague-view header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+html.im-theme .dd-conv-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+html.im-theme .dd-conv-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #646a73;
+  cursor: pointer;
+  padding: 0;
+}
+html.im-theme .dd-conv-actions > button:hover {
+  background: rgba(31, 35, 41, 0.08);
+}
+html.im-theme .dd-conv-actions > .dd-conv-delete.is-armed {
+  background: #f54a45;
+  color: #fff;
+}
+html.im-theme .im-colleague-view header strong {
+  cursor: text;
+}
+html.im-theme .dd-conv-name-input {
+  font: 600 16px/24px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  border: 1px solid #3370ff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  outline: none;
+  width: 260px;
+  color: #1f2329;
+  background: #fff;
+}
+html.im-dark .dd-conv-actions > button { color: #a6abb3; }
+html.im-dark .dd-conv-name-input { background: #2b2f36; color: #e2e5e9; }
