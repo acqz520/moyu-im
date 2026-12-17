@@ -1,0 +1,24 @@
+/* BiliDD：在上游脚本之上的 B 站修补，只在皮肤生效（html.im-theme）时起作用。
+ * 上游 bilishu.js 尽量保持原样，修改集中在这里，方便以后同步上游。 */
+
+/* 未登录时 B 站右下角的「登录哔哩哔哩，高清视频免费看」弹窗会穿帮 */
+html.im-theme .lt-row:has(.login-tip),
+html.im-theme .login-tip {
+  display: none !important;
+}
+
+/* 打开模拟会话（产品需求评审等）时，原生评论框 .im-composer（z-index 430）
+ * 盖在会话输入框上，出现两层 placeholder 叠在一起 */
+html.im-theme .im-chat-panel:has(> .im-colleague-view) > .im-composer {
+  display: none !important;
+}
+
+/* 视频详情页的评论贴着面板左边，和上方视频卡片（左右各 14px）对不齐 */
+html.im-theme .im-detail-body > .im-msg:not(.is-sub),
+html.im-theme .im-detail-body > .im-detail-loadmore {
+  margin-left: 16px !important;
+  margin-right: 16px !important;
+}
+html.im-theme .im-detail-body > .im-msg.is-sub {
+  margin-left: 52px !important;
+}
