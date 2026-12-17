@@ -77,8 +77,24 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   await page.click('.im-list-panel .im-conv[data-id="explore"]');
   await page.waitForTimeout(1500);
   const msg = page.locator('.im-chat-panel .im-msg').first();
-  await msg.hover();
+  const bubble = msg.locator('.im-msg-bubble');
+  const toolsEl = msg.locator('.im-msg-tools');
+  const visible = () => toolsEl.evaluate(el => getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0');
+  const rowBox = await msg.boundingBox(), bubBox = await bubble.boundingBox();
+  await page.mouse.move(rowBox.x + rowBox.width - 20, bubBox.y + bubBox.height / 2); // 气泡右边的空白
+  await page.waitForTimeout(400);
+  ok(!(await visible()), '鼠标在行内空白处时不出悬停条');
+  await bubble.hover();
   await page.waitForTimeout(2000);
+  ok(await visible(), '鼠标在气泡上时出悬停条');
+  const tb = await toolsEl.boundingBox(), bb = await bubble.boundingBox();
+  ok(Math.abs((tb.x + tb.width) - (bb.x + bb.width)) <= 2 && tb.y < bb.y && tb.y + tb.height > bb.y,
+    `悬停条贴在气泡右上角（悬停条右=${Math.round(tb.x + tb.width)} 气泡右=${Math.round(bb.x + bb.width)}，悬停条 ${Math.round(tb.y)}~${Math.round(tb.y + tb.height)} 跨过气泡上沿 ${Math.round(bb.y)}）`);
+  await page.mouse.move(tb.x + tb.width / 2, tb.y + 6); // 移到悬停条露在气泡外的部分
+  await page.waitForTimeout(300);
+  ok(await visible(), '鼠标从气泡移到悬停条上不消失');
+  await bubble.hover();
+  await page.waitForTimeout(300);
   const shown = await msg.locator('.im-msg-tools').evaluate(el => Object.fromEntries([...el.querySelectorAll('.im-msg-tool')]
     .map(b => [b.dataset.action, [...b.querySelectorAll('.im-tool-num')].filter(n => getComputedStyle(n).display !== 'none').map(n => n.textContent).join('')])));
   const bv = (await msg.getAttribute('data-href')).match(/BV\w{10}/)[0];

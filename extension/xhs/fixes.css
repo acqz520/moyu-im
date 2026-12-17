@@ -99,3 +99,51 @@ html.im-dark .dd-conv-name-input { background: #2b2f36; color: #e2e5e9; }
 html.im-theme .im-chat-panel:has(> .im-colleague-view) > .im-composer {
   display: none !important;
 }
+
+/* 悬停条只在鼠标停在消息气泡（或悬停条本身）上时出现，而不是整行；
+ * 位置贴在气泡右上角，只压住气泡上沿 6px（不挡第一行字），鼠标从气泡移到悬停条不会断开；
+ * 气泡比悬停条窄、右对齐会伸到头像上时，改成和气泡左边对齐。 */
+html.im-theme .im-msg:hover .im-msg-tools {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+html.im-theme .im-msg-content > .im-msg-bubble:hover ~ .im-msg-tools,
+html.im-theme .im-msg-content > .im-msg-tools:hover {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+/* 定位相关的属性不能加 !important，否则 @position-try 的回退会被盖住 */
+html.im-theme .im-msg-content > .im-msg-tools {
+  top: -6px; /* 不支持锚点定位时：名字行 24px，悬停条 36px 高，往上提 30px */
+  bottom: auto;
+}
+@position-try --moyu-align-left {
+  left: anchor(left);
+  right: auto;
+}
+@supports (anchor-name: --a) {
+  /* 以整行为定位参照：窄气泡右对齐放不下时，左对齐那边有整行的空间，回退才能生效 */
+  html.im-theme .im-msg {
+    position: relative;
+  }
+  html.im-theme .im-msg-content {
+    position: static;
+  }
+  html.im-theme .im-msg {
+    anchor-scope: --moyu-bubble;
+  }
+  html.im-theme .im-msg-content > .im-msg-bubble {
+    anchor-name: --moyu-bubble;
+  }
+  html.im-theme .im-msg-content > .im-msg-tools {
+    position-anchor: --moyu-bubble;
+    top: calc(anchor(top) - 30px);
+    right: anchor(right);
+    left: auto;
+    position-try-fallbacks: --moyu-align-left;
+  }
+  html.im-theme .im-msg-me .im-msg-content > .im-msg-tools {
+    left: anchor(left);
+    right: auto;
+  }
+}

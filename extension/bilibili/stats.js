@@ -1,5 +1,5 @@
 // moyu-im：B 站推荐流的卡片上只有播放量，没有点赞、收藏、评论数。
-// 鼠标在一条视频消息上停留 250ms 后，请求一次 B 站公开的视频信息接口把数字补上。
+// 鼠标在一条视频消息的气泡上停留 250ms 后，请求一次 B 站公开的视频信息接口把数字补上。
 // 同一个视频只请求一次（结果缓存），同时最多 2 个请求，避免快速划过时连发。
 (() => {
   const API = "https://api.bilibili.com/x/web-interface/view?bvid=";
@@ -82,7 +82,8 @@
 
   document.addEventListener("mouseover", (e) => {
     if (!document.documentElement.classList.contains("im-theme")) return;
-    const msg = e.target.closest && e.target.closest(".im-chat-panel .im-msg");
+    const hot = e.target.closest && e.target.closest(".im-chat-panel .im-msg-bubble, .im-chat-panel .im-msg-tools");
+    const msg = hot && hot.closest(".im-msg");
     if (!msg || msg === pendingMsg) return;
     pendingMsg = msg;
     clearTimeout(timer);
